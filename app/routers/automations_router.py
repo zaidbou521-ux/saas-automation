@@ -11,6 +11,33 @@ from app.workers.sheet_poller import process_automation
 router = APIRouter(prefix="/api/automations", tags=["automations"])
 
 
+@router.get("/summary")
+def dashboard_summary(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    automations = db.query(Automation).filter(Automation.organization_id == current_user.organization_id).all()
+    automation_ids = [a.id for a in automations]
+
+    all_posts = db.query(Post).filter(Post.automation_id.in_(automation_ids)).all() if automation_ids else []
+
+    return {
+        "automations_total": len(automations),
+        "automations_active": sum(1 for a in automations if a.is_active),
+        "posts_total": len(all_posts),
+        "posts_published": sum(1 for p in all_posts if p.status == "published"),
+        "posts_pending": sum(1 for p in all_posts if p.status in ("pending", "generating")),
+        "posts_failed": sum(1 for p in all_posts if p.status == "failed"),
+        "recent_posts": [
+            {
+                "id": p.id,
+                "idea_text": p.idea_text,
+                "status": p.status,
+                "instagram_permalink": p.instagram_permalink,
+                "created_at": p.created_at,
+            }
+            for p in sorted(all_posts, key=lambda x: x.created_at, reverse=True)[:8]
+        ],
+    }
+
+
 @router.post("", response_model=AutomationOut)
 def create_automation(payload: AutomationCreate, current_user: User = Depends(get_current_user),
                        db: Session = Depends(get_db)):

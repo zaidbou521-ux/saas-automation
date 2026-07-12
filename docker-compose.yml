@@ -12,6 +12,17 @@ services:
     volumes:
       - ./app/static:/code/app/static
 
+  web:
+    build:
+      context: ./frontend
+      args:
+        # الرابط اللي المتصفح يقدر يوصله فعليًا (مو اسم الحاوية الداخلي)
+        VITE_API_BASE: ${PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
   db:
     image: postgres:16
     environment:

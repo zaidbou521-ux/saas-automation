@@ -16,6 +16,17 @@ FB_OAUTH_URL = "https://www.facebook.com/dialog/oauth"
 GRAPH_BASE = f"https://graph.facebook.com/{settings.GRAPH_API_VERSION}"
 
 
+@router.get("/connections")
+def list_instagram_connections(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    conns = db.query(InstagramConnection).filter(
+        InstagramConnection.organization_id == current_user.organization_id
+    ).all()
+    return [
+        {"id": c.id, "ig_username": c.ig_username, "created_at": c.created_at}
+        for c in conns
+    ]
+
+
 @router.get("/connect")
 def connect_instagram(current_user: User = Depends(get_current_user)):
     """

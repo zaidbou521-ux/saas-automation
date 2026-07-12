@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+venv/
+app/static/generated/*
+!app/static/generated/.gitkeep
+
+# frontend
+frontend/node_modules/
+frontend/dist/

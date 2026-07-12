@@ -13,14 +13,14 @@
 ## البنية
 
 ```
-app/
+app/                           الباكند (FastAPI)
   main.py                     نقطة الدخول + جدولة المراقب الخلفي
   models.py                   قاعدة بيانات متعددة المستأجرين (Organization/User/...)
   routers/
-    auth_router.py            تسجيل / دخول
-    integrations_google.py    ربط Google عبر OAuth حقيقي
+    auth_router.py            تسجيل / دخول / بيانات المستخدم
+    integrations_google.py    ربط Google عبر OAuth حقيقي + قائمة الحسابات المرتبطة
     integrations_instagram.py ربط Instagram Business عبر Meta OAuth حقيقي
-    automations_router.py     إنشاء/إدارة الأتمتة وعرض المنشورات
+    automations_router.py     إنشاء/إدارة الأتمتة، الإحصائيات، عرض المنشورات
   services/
     google_sheets.py          قراءة/كتابة فعلية على الشيت (Google Sheets API)
     instagram_publisher.py    نشر فعلي على Instagram (Graph API)
@@ -28,7 +28,37 @@ app/
     ai_image.py                توليد صورة البوستر (OpenAI/Stability)
   workers/
     sheet_poller.py           المحرك: يربط كل الخطوات ببعضها تلقائيًا
+
+frontend/                      لوحة التحكم (React + Vite)
+  src/
+    pages/                    تسجيل الدخول، النظرة العامة، الأتمتة، الحسابات المرتبطة
+    components/               القائمة الجانبية، خط الإنتاج المرئي، الشارات، التخطيط العام
+    api.js                    كل طلبات الباكند في مكان واحد
 ```
+
+## لوحة التحكم (Frontend)
+
+واجهة كاملة بالعربية (RTL) تغطي كل شيء بالباكند:
+- تسجيل دخول/حساب جديد
+- نظرة عامة: إحصائيات حية + خط إنتاج مرئي (فكرة → كتابة → نشر → فشل) يتحدّث تلقائيًا
+- صفحة الحسابات المرتبطة: زر ربط Google وزر ربط Instagram مباشرة (OAuth حقيقي)
+- صفحة الأتمتة: إنشاء أتمتة جديدة، تفعيل/إيقاف، تشغيل فوري للاختبار
+- صفحة تفاصيل كل أتمتة: سجل كامل بكل صف من الشيت والكابشن المولّد وحالة النشر
+
+### تشغيلها محليًا بدون Docker
+```bash
+cd frontend
+npm install
+npm run dev
+```
+تفتح تلقائيًا على `http://localhost:5173` وتتواصل مع الباكند عبر proxy مُعرّف بـ `vite.config.js` (تأكد إن الباكند شغّال على `localhost:8000`).
+
+### بناؤها للإنتاج
+```bash
+cd frontend
+VITE_API_BASE=https://api.yourdomain.com npm run build
+```
+الناتج بمجلد `dist/` — ملفات ثابتة تقدر تخدمها من أي استضافة ثابتة (Netlify, Vercel, Cloudflare Pages) أو عبر nginx (موجود Dockerfile جاهز لهذا بمجلد frontend).
 
 ## قبل التشغيل: ما تحتاج تجهّزه بنفسك (خارج هذا الكود)
 
@@ -59,7 +89,7 @@ app/
 يشترط رابط صورة عام يقدر يوصله. للإنتاج يفضّل استبدال هذا بـ S3 / Cloudflare R2
 (الكود في `app/services/ai_image.py` جاهز للتعديل بسهولة).
 
-## التشغيل محليًا
+## التشغيل محليًا (الباكند + الفرونت إند + قاعدة البيانات معًا)
 
 ```bash
 cp .env.example .env
@@ -68,8 +98,10 @@ cp .env.example .env
 docker-compose up --build
 ```
 
-بعدها API شغّال على `http://localhost:8000` والتوثيق التفاعلي على
-`http://localhost:8000/docs`
+بعدها:
+- **لوحة التحكم (الواجهة)**: `http://localhost:3000`
+- **API مباشرة**: `http://localhost:8000`
+- **توثيق تفاعلي للـ API**: `http://localhost:8000/docs`
 
 ## تدفق الاستخدام (API)
 
@@ -115,7 +147,6 @@ curl -X POST localhost:8000/api/automations/{id}/run-now -H "Authorization: Bear
 ## ما يحتاج تطويرًا إضافيًا قبل الإطلاق الفعلي للعملاء
 
 - **الفوترة**: ربط Stripe لخطط الاشتراك (مو مطلوب بالكود الأساسي لكن سهل الإضافة كـ router جديد)
-- **الواجهة (Frontend)**: هذا الكود Backend كامل وظيفيًا؛ تحتاج بناء لوحة تحكم (React/Next.js) تستهلك هذا الـ API
 - **معالجة الفيديو/الريلز**: حاليًا يدعم صور فقط؛ Graph API يدعم فيديو أيضًا بنفس النمط (container → publish)
 - **Rate limiting** لكل منظمة عشان ما يستهلك عميل واحد كل حصة Meta/AI API
 - **تخزين سحابي للصور** (S3/R2) بدل التخزين المحلي

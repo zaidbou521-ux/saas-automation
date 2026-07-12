@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -10,6 +11,17 @@ from app.services import google_sheets
 from app.config import settings
 
 router = APIRouter(prefix="/api/integrations/google", tags=["google"])
+
+
+@router.get("/connections")
+def list_google_connections(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    conns = db.query(GoogleConnection).filter(
+        GoogleConnection.organization_id == current_user.organization_id
+    ).all()
+    return [
+        {"id": c.id, "google_account_email": c.google_account_email, "created_at": c.created_at}
+        for c in conns
+    ]
 
 
 @router.get("/connect")

@@ -4,9 +4,19 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Organization, User, UserRole
 from app.schemas import OrgSignup, LoginRequest, TokenResponse
-from app.auth import hash_password, verify_password, create_access_token
+from app.auth import hash_password, verify_password, create_access_token, get_current_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+@router.get("/me")
+def get_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    org = db.query(Organization).filter(Organization.id == current_user.organization_id).first()
+    return {
+        "email": current_user.email,
+        "role": current_user.role,
+        "organization_name": org.name if org else None,
+    }
 
 
 @router.post("/signup", response_model=TokenResponse)
